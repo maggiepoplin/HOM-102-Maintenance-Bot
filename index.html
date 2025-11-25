@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>HOM 102 – Seasonal Home Maintenance Practice Bot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f2;
+      color: #222;
+    }
+    header {
+      padding: 0.75rem 1rem;
+      background: #ffffff;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #2f6f8f;
+    }
+    header p {
+      margin: 0.15rem 0 0 0;
+      font-size: 0.8rem;
+      color: #555;
+    }
+    main {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 1rem;
+    }
+    .chat, .side {
+      background: #ffffff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 0.75rem;
+      box-sizing: border-box;
+    }
+    .chat {
+      flex: 2 1 260px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      max-height: 80vh;
+    }
+    .side {
+      flex: 1 1 220px;
+    }
+    #chatWindow {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.5rem;
+      border-radius: 6px;
+      background: #f9f9f7;
+      margin-bottom: 0.5rem;
+    }
+    .msg {
+      padding: 0.4rem 0.6rem;
+      border-radius: 10px;
+      margin-bottom: 0.35rem;
+      font-size: 0.9rem;
+      max-width: 85%;
+    }
+    .bot {
+      background: #e0edf3;
+      align-self: flex-start;
+    }
+    .user {
+      background: #e8e8e4;
+      align-self: flex-end;
+    }
+    .input-row {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 0.45rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid #ccc;
+      font-size: 0.9rem;
+    }
+    .input-row button {
+      border-radius: 999px;
+      border: none;
+      background: #2f6f8f;
+      color: #fff;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .season-btns button {
+      margin: 0 0.25rem 0.25rem 0;
+      border-radius: 999px;
+      border: 1px solid #ccc;
+      background: #fafafa;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .season-btns button.active {
+      background: #2f6f8f;
+      color: #fff;
+      border-color: #2f6f8f;
+    }
+    .task-list {
+      font-size: 0.8rem;
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      padding: 0.3rem;
+      margin-top: 0.25rem;
+    }
+    .task-item {
+      padding: 0.25rem 0.3rem;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .task-item:hover {
+      background: #f1f1ee;
+    }
+    .task-item.active {
+      background: #e0edf3;
+    }
+    .summary {
+      margin-top: 0.5rem;
+      padding-top: 0.4rem;
+      border-top: 1px solid #eee;
+      font-size: 0.8rem;
+    }
+    .summary h3 {
+      margin: 0 0 0.25rem 0;
+      font-size: 0.85rem;
+      color: #2f6f8f;
+    }
+    .summary p {
+      margin: 0.15rem 0;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>HOM 102 – Maintenance Practice Bot</h1>
+    <p>Rhythm: Inspect → Clean → (Problem? Smart Search) → Prevent → Record</p>
+  </div>
+  <p style="font-size:0.75rem;color:#777;margin:0;">Practice using your 5-Year Home Maintenance Checklist.</p>
+</header>
+<main>
+  <section class="chat">
+    <div id="chatWindow"></div>
+    <div class="input-row">
+      <input id="chatInput" type="text" placeholder="Type your answer here..." />
+      <button id="sendBtn">Send</button>
+    </div>
+  </section>
+  <section class="side">
+    <div>
+      <strong>1. Choose a season</strong>
+      <div class="season-btns" id="seasonBtns"></div>
+    </div>
+    <div style="margin-top:0.5rem;">
+      <strong>2. Choose a checklist item</strong>
+      <div id="taskList" class="task-list"></div>
+    </div>
+    <button id="summaryBtn" style="margin-top:0.5rem;width:100%;padding:0.4rem;border-radius:999px;border:none;background:#2f7f4f;color:#fff;font-size:0.8rem;cursor:pointer;">
+      View My Summary
+    </button>
+    <div id="summary" class="summary" style="display:none;"></div>
+  </section>
+</main>
+
+<script>
+// --- Seasons ---
+const SEASONS = ["Spring", "Summer", "Fall", "Winter"];
+
+// --- Checklist items ---
+// NOTE: These are examples based on a typical 5-year seasonal checklist.
+// You can add/edit tasks directly in Cursor to match your exact HOU checklist.
+const TASKS = [
+  // SPRING
+  {
+    id: "spr_gutters",
+    season: "Spring",
+    name: "Inspect gutters & downspouts",
+    neutralCondition: "You see some leaves and small twigs resting in the gutters. Near the back corner, the gutter line looks slightly lower than the rest and there is a light stain on the siding below.",
+    problemVisible: "At the back corner, the gutter looks a bit bowed. The siding below has faint brown streaks and the ground beneath stays damp longer after rain.",
+    problemName: "water is not draining where it should and is spilling over near the foundation.",
+    rootCause: "The gutter has lost its proper slope in one section, so water pools and overflows instead of flowing smoothly to the downspout.",
+    smartKeywords: ["gutter", "overflow", "sag", "stain", "foundation"],
+    correctFix: "Adjust or re-hang the sagging gutter section so it slopes toward the downspout, then make sure the downspout sends water several feet away from the foundation.",
+    whatIfBadFix: "If you only scoop out the leaves but ignore the sag and slope, the gutter will still hold water in that low spot. During the next storm it will overflow again in the same place and keep soaking that part of the house.",
+    problemChance: 0.45
+  },
+  {
+    id: "spr_roof",
+    season: "Spring",
+    name: "Walk-around roof check",
+    neutralCondition: "From the ground, most shingles look flat and even. On one side, a few shingles near the edge look slightly lifted compared to the rest.",
+    problemVisible: "You notice a couple of shingles that are lifted at the corners and a small area of granules collecting in the gutter below that section.",
+    problemName: "a few shingles are starting to loosen and wear out.",
+    rootCause: "Wind and weather have lifted the edges of a few shingles and worn off some of their protective granules, which can lead to water getting under them.",
+    smartKeywords: ["shingle", "lifted", "granules", "roof edge"],
+    correctFix: "Have loose shingles sealed or replaced and check the underlayment in that area so water can’t sneak under and cause leaks.",
+    whatIfBadFix: "If you ignore the lifted shingles or just push them down by hand, wind and rain can still get underneath and eventually cause a roof leak inside your attic or ceiling.",
+    problemChance: 0.35
+  },
+  {
+    id: "spr_hosebib",
+    season: "Spring",
+    name: "Check exterior hose bibs",
+    neutralCondition: "When you turn the handle, water flows out and stops when you close it. Around the base you notice a faint white crust and a very slow drip that shows up only a few seconds after you turn it off.",
+    problemVisible: "After you close the valve, a slow drip continues from the spout and a small damp spot shows up on the wall under the hose bib.",
+    problemName: "the valve is not fully sealing and is slowly leaking.",
+    rootCause: "The internal washer or packing inside the hose bib is worn out or damaged, so a little water keeps slipping past even when it looks closed.",
+    smartKeywords: ["hose bib", "outdoor faucet", "drip", "leak", "packing"],
+    correctFix: "Replace the washer or packing in the hose bib or replace the entire outdoor faucet if it’s very old or cracked.",
+    whatIfBadFix: "If you just ignore the small drip, it can slowly soak the wall and foundation, cause mold, and drive up your water bill.",
+    problemChance: 0.4
+  },
+
+  // SUMMER
+  {
+    id: "sum_ac",
+    season: "Summer",
+    name: "Check outdoor AC condenser",
+    neutralCondition: "The outdoor AC unit is running with a steady hum. The metal fins have some dust and grass clippings stuck to them, and there is some warm air blowing out of the top.",
+    problemVisible: "When the AC is running, you notice the fan is spinning but the air inside the home doesn’t cool very much. The fins are heavily clogged with fuzz, seeds, and grass.",
+    problemName: "the AC can’t push enough heat out because the fins are clogged.",
+    rootCause: "Dirt and debris on the condenser fins block airflow, so the system has to work harder and can’t cool the house efficiently.",
+    smartKeywords: ["ac unit", "condenser", "dirty fins", "not cooling", "clean"],
+    correctFix: "Turn off power to the unit, gently clean the fins with a soft brush or hose from the inside out, and keep plants and grass trimmed away from the sides.",
+    whatIfBadFix: "If you only lower the thermostat or keep the unit running without cleaning it, the system can overheat, use more electricity, and shorten the life of the compressor.",
+    problemChance: 0.5
+  },
+  {
+    id: "sum_deck",
+    season: "Summer",
+    name: "Inspect deck boards & railings",
+    neutralCondition: "Most deck boards feel firm when you walk on them. In one traffic area, a board feels a little bouncy and has some darker coloring where water tends to sit.",
+    problemVisible: "One board flexes more than the others and has soft, darker spots near the fasteners. The railing post next to it wiggles slightly when you lean on it.",
+    problemName: "part of the deck structure is starting to weaken from moisture and rot.",
+    rootCause: "Water has been soaking this board and nearby post for a long time, softening the wood and loosening the connections.",
+    smartKeywords: ["deck board", "soft spot", "bouncy", "rot", "loose railing"],
+    correctFix: "Probe the soft areas, replace any rotten boards or posts, and seal the deck so water doesn’t keep sitting in the same spots.",
+    whatIfBadFix: "If you just paint over the area or ignore the movement, the wood can keep rotting and eventually someone could step through a board or a railing could fail.",
+    problemChance: 0.4
+  },
+  {
+    id: "sum_doors",
+    season: "Summer",
+    name: "Check exterior doors & weatherstripping",
+    neutralCondition: "When the door is closed, you can see a very thin line of light at the bottom corner and feel a faint warm breeze on a windy day.",
+    problemVisible: "On hot afternoons you notice warm air leaking around the latch side and a strip of sunlight at the threshold. Ants sometimes appear near that corner.",
+    problemName: "the door is not sealing well and air (and bugs) are sneaking through.",
+    rootCause: "The weatherstripping is worn or compressed and the door may be slightly out of alignment, leaving gaps around the frame.",
+    smartKeywords: ["door draft", "weatherstripping", "gap", "light under door"],
+    correctFix: "Adjust the strike or hinges if needed and replace or add weatherstripping at the sides and bottom so the door closes with a snug seal.",
+    whatIfBadFix: "If you only put a towel at the bottom of the door or ignore the gaps, you’ll keep losing cooled air and inviting moisture, dust, and bugs inside.",
+    problemChance: 0.35
+  },
+
+  // FALL
+  {
+    id: "fall_outlets",
+    season: "Fall",
+    name: "Check for drafts around outlets on exterior walls",
+    neutralCondition: "The outlet covers look normal. On a breezy day, holding your hand near one outlet you feel a very faint, cool tickle of air coming through the edges.",
+    problemVisible: "On windy days you clearly feel cool air flowing from the outlet edges on an exterior wall, and nearby the wall feels cooler than the others.",
+    problemName: "outside air is leaking through the wall cavity and into the home through the outlet box.",
+    rootCause: "There is little or no air sealing or insulation around the electrical box in that exterior wall, so wind pushes air right through the gaps.",
+    smartKeywords: ["drafty outlet", "cold air from outlet", "foam gasket", "air sealing"],
+    correctFix: "Turn off power, remove the cover, add foam outlet gaskets and seal gaps around the box, and improve insulation in that section of wall if needed.",
+    whatIfBadFix: "If you only cover the outlet with tape or ignore it, you’ll keep losing heat and may deal with condensation and cold spots all winter.",
+    problemChance: 0.4
+  },
+  {
+    id: "fall_furnace",
+    season: "Fall",
+    name: "Test furnace & change filter",
+    neutralCondition: "When you turn on heat, the blower starts and warm air eventually comes from the vents. The filter shows a gray layer of dust with some darker patches.",
+    problemVisible: "The furnace turns on but the air from the vents is weak. The filter is very dark and clogged and some vents barely blow at all.",
+    problemName: "airflow is restricted and the furnace is straining to move air.",
+    rootCause: "A very dirty filter and possibly closed or blocked vents are choking the system, making it work harder and less efficiently.",
+    smartKeywords: ["furnace filter", "weak airflow", "clogged filter", "not heating well"],
+    correctFix: "Replace the filter with the correct size and type, open supply and return vents, and keep furniture from blocking them.",
+    whatIfBadFix: "If you ignore the filter or just crank up the thermostat, the furnace can overheat, shut down on safety switches, or fail early.",
+    problemChance: 0.5
+  },
+  {
+    id: "fall_smokedet",
+    season: "Fall",
+    name: "Test smoke & CO detectors",
+    neutralCondition: "Pressing the test button makes a short beep, but it seems softer than you remember. The label on the detector shows a manufacture date from 9 years ago.",
+    problemVisible: "The alarm still beeps on test, but it’s older than its recommended life and the sound is faint.",
+    problemName: "the detectors are near the end of their life and may not respond correctly in a real emergency.",
+    rootCause: "Smoke and CO detectors lose sensitivity as they age, and batteries or internal parts may fail even if the test button still makes a sound.",
+    smartKeywords: ["smoke detector age", "replace after 10 years", "faint alarm"],
+    correctFix: "Replace detectors older than the recommended age (often 10 years) and use fresh batteries or sealed 10-year units.",
+    whatIfBadFix: "If you only change the battery and leave an old detector in place, it might not respond quickly when there is real smoke or CO.",
+    problemChance: 0.3
+  },
+
+  // WINTER
+  {
+    id: "win_bathfan",
+    season: "Winter",
+    name: "Check bathroom fan & ceiling",
+    neutralCondition: "After a hot shower, the mirror fogs and slowly clears. Around the fan grille there is a bit of dust and a very faint, pale ring on the ceiling.",
+    problemVisible: "On very cold mornings, small water drops form on or around the bathroom fan, and a faint brown ring is starting to show on the ceiling drywall.",
+    problemName: "moisture is condensing and dripping back from the fan or duct.",
+    rootCause: "Warm, moist air is traveling through a cold or uninsulated duct, condensing, and sometimes dripping back around the fan opening.",
+    smartKeywords: ["bathroom fan drip", "condensation on fan", "insulate vent duct"],
+    correctFix: "Clean the fan, insulate the duct in the attic or cold space, and run the fan longer after showers to vent moisture.",
+    whatIfBadFix: "If you only repaint the ceiling or ignore the droplets, moisture can keep soaking the drywall and lead to mold and staining.",
+    problemChance: 0.45
+  },
+  {
+    id: "win_windows",
+    season: "Winter",
+    name: "Check windows for drafts & condensation",
+    neutralCondition: "On cold days you notice a light fog at the bottom of some panes and feel a slight cool feeling near the edges of the frame.",
+    problemVisible: "Condensation and small water beads form at the bottom of the glass and the sill paint is starting to bubble. You feel a small cold draft at the lower corners.",
+    problemName: "cold air and moisture are sneaking through gaps around the window.",
+    rootCause: "Worn weatherstripping and small gaps in caulk allow cold air in and moist air to condense on the cold surfaces.",
+    smartKeywords: ["window condensation", "drafty window", "caulk", "weatherstripping"],
+    correctFix: "Seal gaps with caulk, refresh weatherstripping, and manage humidity with ventilation or a dehumidifier.",
+    whatIfBadFix: "If you only wipe up the moisture and ignore the gaps, the sill and trim can rot and mold can grow around the window.",
+    problemChance: 0.4
+  },
+  {
+    id: "win_basement",
+    season: "Winter",
+    name: "Inspect basement or crawl space for moisture",
+    neutralCondition: "The floor feels cool and smells slightly earthy. In one corner you notice a thin white line on the wall and the concrete there feels a bit damper than the rest.",
+    problemVisible: "There is a chalky white line (efflorescence) along the bottom of one wall and the area nearby feels slightly damp after rain.",
+    problemName: "moisture is slowly seeping through the wall or slab.",
+    rootCause: "Water is pushing through tiny cracks or porous concrete and leaving mineral deposits as it evaporates.",
+    smartKeywords: ["efflorescence", "basement damp wall", "moisture seepage", "grading", "downspout"],
+    correctFix: "Improve drainage outside (gutters, grading) and, if needed, seal or waterproof the interior surface with the right products.",
+    whatIfBadFix: "If you only paint over the white line with normal paint, the moisture and salts will keep coming through and the paint will peel.",
+    problemChance: 0.35
+  }
+];
+
+// --- State --- 
+const chatWindow = document.getElementById("chatWindow");
+const chatInput = document.getElementById("chatInput");
+const sendBtn = document.getElementById("sendBtn");
+const seasonBtns = document.getElementById("seasonBtns");
+const taskList = document.getElementById("taskList");
+const summaryDiv = document.getElementById("summary");
+const summaryBtn = document.getElementById("summaryBtn");
+
+let currentSeason = "Fall";
+let currentTask = null;
+let hasProblem = false;
+let mode = "idle"; 
+// modes: idle, chooseNextStep, smartDescribe, smartSearchQuery, smartSolution, prevent, record
+let stats = {};
+
+// --- Helpers ---
+function addMsg(sender, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + (sender === "bot" ? "bot" : "user");
+  div.innerHTML = text;
+  chatWindow.appendChild(div);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+function initStats(id) {
+  if (!stats[id]) {
+    stats[id] = {
+      visited: 0,
+      problemsSeen: 0,
+      smartUsed: 0,
+      smartGood: 0,
+      skippedProblem: 0
+    };
+  }
+  return stats[id];
+}
+
+// --- Rendering ---
+function renderSeasons() {
+  seasonBtns.innerHTML = "";
+  SEASONS.forEach(season => {
+    const btn = document.createElement("button");
+    btn.textContent = season;
+    if (season === currentSeason) btn.classList.add("active");
+    btn.onclick = () => {
+      currentSeason = season;
+      renderSeasons();
+      renderTasks();
+      addMsg("bot", "Season switched to <strong>" + season + "</strong>. Now choose a checklist item to practice.");
+    };
+    seasonBtns.appendChild(btn);
+  });
+}
+
+function renderTasks() {
+  taskList.innerHTML = "";
+  const list = TASKS.filter(t => t.season === currentSeason);
+  if (!list.length) {
+    taskList.innerHTML = '<div style="font-size:0.8rem;color:#666;">No tasks set up for this season yet.</div>';
+    return;
+  }
+  list.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "task-item" + (currentTask && currentTask.id === t.id ? " active" : "");
+    const s = stats[t.id] || {visited:0};
+    row.innerHTML = t.name + '<div style="font-size:0.7rem;color:#777;">Practiced: ' + s.visited + '</div>';
+    row.onclick = () => selectTask(t);
+    taskList.appendChild(row);
+  });
+}
+
+// --- Core flow ---
+function selectTask(task) {
+  currentTask = task;
+  hasProblem = Math.random() < task.problemChance;
+  const s = initStats(task.id);
+  s.visited++;
+  renderTasks();
+
+  // Neutral description of current condition
+  const desc = hasProblem ? task.problemVisible : task.neutralCondition;
+  addMsg("bot",
+    "<strong>Inspect & Clean – What you see now:</strong><br>" +
+    desc +
+    "<br><br>Based on this, what would you do next: <strong>use Smart Search</strong> or go straight to <strong>Prevent & Record</strong>?"
+  );
+  mode = "chooseNextStep";
+}
+
+function handleUserInput() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  addMsg("user", text);
+  chatInput.value = "";
+
+  if (!currentTask) {
+    addMsg("bot", "To get started, choose a season and then click a checklist item on the right.");
+    return;
+  }
+
+  const lower = text.toLowerCase();
+  const s = initStats(currentTask.id);
+
+  if (mode === "chooseNextStep") {
+    const wantsSmart = lower.includes("smart") || lower.includes("search") || lower.includes("problem") || lower.includes("look into");
+    if (wantsSmart) {
+      s.smartUsed++;
+      if (hasProblem) {
+        addMsg("bot",
+          "Great choice! Your item really does have something going on: <strong>" +
+          currentTask.problemName +
+          "</strong><br><br>Let’s use <strong>Smart Search</strong> to figure out why."
+        );
+      } else {
+        addMsg("bot",
+          "Smart Search is still a good skill to practice, even when nothing looks terrible yet."
+        );
+      }
+      addMsg("bot",
+        "<strong>Step 1 – Describe:</strong><br>In one or two sentences, describe the problem or condition in your own words, like you were texting a friend."
+      );
+      mode = "smartDescribe";
+    } else {
+      // student tries to skip Smart Search
+      if (hasProblem) {
+        s.skippedProblem++;
+        s.smartUsed++;
+        addMsg("bot",
+          "Before we move on, notice that what you saw actually points to a problem: <strong>" +
+          currentTask.problemName +
+          "</strong><br><br>This is a great moment for Smart Search so it doesn’t get worse."
+        );
+        addMsg("bot",
+          "<strong>Step 1 – Describe:</strong> In one or two sentences, describe what you see that makes you think something might be off."
+        );
+        mode = "smartDescribe";
+      } else {
+        // no obvious problem, allow prevent/record path
+        addMsg("bot",
+          "That’s reasonable here. Nothing looks too worrying.<br><br>What would you do for the <strong>Prevent</strong> step so this item stays in good shape?"
+        );
+        mode = "prevent";
+      }
+    }
+    return;
+  }
+
+  if (mode === "smartDescribe") {
+    addMsg("bot",
+      "Good description.<br><br><strong>Step 2 – Build a search:</strong><br>Now type the <em>exact</em> question or phrase you would put into Google or YouTube to learn more about this problem."
+    );
+    mode = "smartSearchQuery";
+    return;
+  }
+
+  if (mode === "smartSearchQuery") {
+    const hits = currentTask.smartKeywords.filter(k => lower.includes(k)).length;
+    if (hits >= 2) {
+      s.smartGood++;
+      addMsg("bot",
+        "That’s a <strong>strong Smart Search</strong> phrase. You included key words like the system (for example \"" +
+        currentTask.smartKeywords[0] +
+        "\") and the symptom."
+      );
+    } else if (hits === 1) {
+      addMsg("bot",
+        "Pretty good start. You can make it even better by including both the system name (like \"" +
+        currentTask.smartKeywords[0] +
+        "\") and the main symptom (like \"dripping\" or \"draft\")."
+      );
+    } else {
+      addMsg("bot",
+        "That search is a bit general. Try to mention the <strong>thing</strong> you’re working on (like gutter, window, bathroom fan) and the <strong>symptom</strong> you see."
+      );
+    }
+    addMsg("bot",
+      "<strong>Step 3 – Search & read:</strong><br>Now, actually run that search in a browser tab on your phone or laptop. Look at 1–2 results. Then come back here and type one possible solution you found that you think might work."
+    );
+    mode = "smartSolution";
+    return;
+  }
+
+  if (mode === "smartSolution") {
+    // Evaluate student's solution vs correctFix keywords
+    const hits = currentTask.smartKeywords.filter(k => lower.includes(k)).length;
+    if (hits >= 2) {
+      addMsg("bot",
+        "That’s a thoughtful solution. You’re connecting the right part of the home with the symptoms you saw."
+      );
+    } else {
+      addMsg("bot",
+        "That could help a little, but it might not fully solve what’s really going on."
+      );
+    }
+
+    // Explain what would happen and then a better fix
+    addMsg("bot",
+      "<strong>What would likely happen if you did only that:</strong><br>" +
+      currentTask.whatIfBadFix
+    );
+    addMsg("bot",
+      "<strong>A stronger, safer solution:</strong><br>" +
+      currentTask.correctFix
+    );
+
+    // Move to prevent step
+    addMsg("bot",
+      "Now that you’ve addressed the main problem, what would you do for the <strong>Prevent</strong> step so this doesn’t come back?"
+    );
+    mode = "prevent";
+    return;
+  }
+
+  if (mode === "prevent") {
+    addMsg("bot",
+      "Nice. Prevent is all about small habits and adjustments that protect that part of your home over time."
+    );
+    addMsg("bot",
+      "<strong>Record:</strong><br>Last step for this item – type what you would write in your 5-Year Home Maintenance Guide. Include today’s date, what you checked, and anything you fixed or noticed."
+    );
+    mode = "record";
+    return;
+  }
+
+  if (mode === "record") {
+    addMsg("bot",
+      "Great. Recording helps you spot patterns and also shows future you (or a future buyer) that you’ve cared for this home."
+    );
+    mode = "idle";
+    addMsg("bot",
+      "When you’re ready, pick another checklist item for this season and practice again."
+    );
+    return;
+  }
+
+  // fallback
+  addMsg("bot",
+    "Thanks for sharing. To keep practicing, choose another checklist item on the right."
+  );
+}
+
+// --- Summary ---
+function showSummary() {
+  const ids = Object.keys(stats);
+  if (!ids.length) {
+    summaryDiv.innerHTML = "<p>You haven’t practiced any items yet. Choose a season and a checklist item to begin.</p>";
+    summaryDiv.style.display = "block";
+    return;
+  }
+  let totalVisited = 0;
+  let totalProblems = 0;
+  let totalSmartUsed = 0;
+  let totalSmartGood = 0;
+  let totalSkippedProblem = 0;
+  ids.forEach(id => {
+    const s = stats[id];
+    totalVisited += s.visited;
+    totalProblems += s.problemsSeen;
+    totalSmartUsed += s.smartUsed;
+    totalSmartGood += s.smartGood;
+    totalSkippedProblem += s.skippedProblem;
+  });
+  const accuracy = totalSmartUsed ? Math.round((totalSmartGood / totalSmartUsed) * 100) : 0;
+  summaryDiv.innerHTML = `
+    <h3>Your Practice Overview</h3>
+    <p><strong>Checklist items practiced:</strong> ${totalVisited}</p>
+    <p><strong>Items that had a hidden problem:</strong> ${totalProblems}</p>
+    <p><strong>Times you used Smart Search:</strong> ${totalSmartUsed}</p>
+    <p><strong>Strong Smart Search attempts:</strong> ${totalSmartGood} (${accuracy}% of your searches)</p>
+    <p><strong>Times you almost skipped a real problem:</strong> ${totalSkippedProblem}</p>
+    <p style="margin-top:0.4rem;">Keep using the rhythm:<br><strong>Inspect → Clean → (Problem? Smart Search) → Prevent → Record</strong></p>
+  `;
+  summaryDiv.style.display = "block";
+}
+
+// --- Init ---
+sendBtn.addEventListener("click", handleUserInput);
+chatInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleUserInput();
+});
+summaryBtn.addEventListener("click", showSummary);
+
+function init() {
+  renderSeasons();
+  renderTasks();
+  addMsg("bot",
+    "Welcome to the HOM 102 Maintenance Practice Bot.<br><br>" +
+    "Use this to practice walking through your seasonal home maintenance tasks using your 5-Year Guide. " +
+    "Start by choosing a <strong>season</strong> and then a <strong>checklist item</strong> on the right."
+  );
+}
+init();
+</script>
+</body>
+</html>
